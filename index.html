@@ -144,8 +144,8 @@ input.sw:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       <div class="search"><input type="search" id="q" placeholder="Search people, inquiries, projects" aria-label="Search"></div>
       <div class="who">
         <label for="role">Preview as</label>
-        <select id="role"><option value="1">Viewer</option><option value="2" selected>Editor</option><option value="3">Admin</option></select>
-        <span id="me" style="font-weight:600"></span>
+        <select id="role"><option value="1">Viewer: sees all, edits nothing</option><option value="2">Website editor: Website only</option><option value="3" selected>Admin: sees and edits all</option></select>
+        <button class="link" id="me" style="font-weight:600;text-decoration:none;color:inherit" title="My account"></button>
       </div>
     </div>
     <div class="page" id="page"></div>
@@ -253,10 +253,13 @@ const audit = [
 ];
 
 // ---------- state ----------
-let role = 2, page = 'today', tab = {}, toastT;
+let role = 3, page = 'today', tab = {}, toastT;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const can = (min) => role >= min;
+const can = (min) => role >= min; // can(2): may edit (editors and admins). can(3): admin-only actions.
+// Admins and viewers see every section. A website editor sees only the Website tabs.
+const vis = (pid) => role !== 2 || SECTION[pid] === 'Website';
+const landing = () => (role === 2 ? 'pages' : 'today');
 const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); };
 const lateList = () => inquiries.filter((i) => i.status === 'New' && i.age >= LATE);
 const counts = () => ({inquiries: inquiries.filter((i) => i.status === 'New').length, review: entries.filter((e) => e.status === 'Pending').length, consent: media.filter((m) => m.people && !m.consent).length, stories: stories.filter((x) => sstatus(x) === 'Ready to approve').length, uni: apps.filter((a) => a.status === 'To score').length});
@@ -275,9 +278,9 @@ NAV.forEach((s) => s.items.forEach((i) => SECTION[i[0]] = s.g));
 
 function side() {
   const c = counts();
-  let h = '<div class="brand" data-go="today"><img src="assets/srac-mark-reverse.png" alt="Solomon Rise &amp; Care Association"><span>Staff Admin</span></div>';
+  let h = '<div class="brand" data-go="' + landing() + '"><img src="assets/srac-mark-reverse.png" alt="Solomon Rise &amp; Care Association"><span>Staff Admin</span></div>';
   NAV.forEach((s) => {
-    const items = s.items.filter((i) => can(i[2]));
+    const items = s.items.filter((i) => vis(i[0]));
     if (!items.length) return;
     if (s.g) h += '<p class="grp">' + s.g + '</p>';
     items.forEach((i) => {
@@ -287,7 +290,8 @@ function side() {
     });
   });
   $('#side').innerHTML = h;
-  $('#me').textContent = ['', 'Viewer', 'Editor', 'Admin'][role] + ': ' + (role === 3 ? 'Megan' : role === 2 ? 'Maria' : 'Board member');
+  $('#me').textContent = ['', 'Viewer', 'Website editor', 'Admin'][role] + ': ' + (role === 3 ? 'Megan' : role === 2 ? 'Maria' : 'Board member');
+  document.querySelector('.search').style.display = role === 2 ? 'none' : '';
 }
 
 const head = (t, lead, actions) => '<h1>' + t + '</h1><p class="lead">' + (lead || '') + '</p>' + (actions ? '<div class="row" style="margin-bottom:16px">' + actions + '</div>' : '');
@@ -313,8 +317,8 @@ PAGES.today = () => {
   late.forEach((i) => items.push(['red', 'Inquiry from ' + i.name + ' has waited ' + i.age + ' days with no reply', 'inquiry:' + i.id]));
   inquiries.filter((i) => i.status === 'New' && i.age < LATE).forEach((i) => items.push(['', 'New inquiry from ' + i.name + ' (' + i.type + ')', 'inquiry:' + i.id]));
   if (c.review) items.push(['', c.review + ' field entries are waiting for review', 'review']);
-  if (c.consent && can(3)) items.push(['red', c.consent + ' photos show people but have no consent on file', 'consent']);
-  if (c.stories && can(2)) items.push(['', c.stories + ' stories are ready to approve', 'stories']);
+  if (c.consent) items.push(['red', c.consent + ' photos show people but have no consent on file', 'consent']);
+  if (c.stories) items.push(['', c.stories + ' stories are ready to approve', 'stories']);
   if (c.uni) items.push(['', c.uni + ' university applications need scores', 'university']);
   if (miles.some((m) => m.st === 'Due')) items.push(['', 'A funding milestone is due for the bookkeeping app project', 'university']);
   if (emails.some((e) => e.st === 'Failed')) items.push(['red', 'An email failed to send', 'emails']);
@@ -394,7 +398,7 @@ PAGES.consent = () => {
   h += '<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="' + (cur === 'photos') + '" data-tab="cons|photos">Photos (' + photos.length + ')</button><button class="tab" role="tab" aria-selected="' + (cur === 'stories') + '" data-tab="cons|stories">Stories (' + stories.length + ')</button></div>';
   h += '<div class="filters"><input type="search" data-cq="1" value="' + esc(q) + '" placeholder="Search ' + cur + ' (press Enter)" style="min-width:300px">' + (q ? '<button class="link" data-act="clearcq">Clear</button>' : '') + (q ? '<span class="sub">' + (cur === 'photos' ? pl.length : sl.length) + ' matched</span>' : '') + '</div>';
   if (cur === 'photos') {
-    h += '<table><tr><th>Photo</th><th>Who agreed</th><th>When</th><th>Guardian (if a minor)</th><th>Public</th><th></th></tr>' + (pl.map((m) => { const c = m.consent; return '<tr><td><b>' + m.file + '</b><br><span class="sub">' + m.who + '</span></td><td>' + (c ? esc(c.by) : '<span style="color:var(--err)">Not recorded</span>') + '</td><td>' + (c ? c.date : '-') + '</td><td>' + (c && c.minor ? esc(c.g) + ' (' + c.rel + ')' : '-') + '</td><td>' + (m.on && c ? stag('Public') : stag('Held back')) + '</td><td><div class="row"><button class="btn alt sm" data-act="consent" data-id="' + m.id + '">' + (c ? 'View' : 'Record') + '</button>' + (c ? '<button class="btn warn sm" data-act="withdrawphoto" data-id="' + m.id + '">Withdraw</button>' : '') + '</div></td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">No photos match.</td></tr>') + '</table>';
+    h += '<table><tr><th>Photo</th><th>Who agreed</th><th>When</th><th>Guardian (if a minor)</th><th>Public</th><th></th></tr>' + (pl.map((m) => { const c = m.consent; return '<tr><td><b>' + m.file + '</b><br><span class="sub">' + m.who + '</span></td><td>' + (c ? esc(c.by) : '<span style="color:var(--err)">Not recorded</span>') + '</td><td>' + (c ? c.date : '-') + '</td><td>' + (c && c.minor ? esc(c.g) + ' (' + c.rel + ')' : '-') + '</td><td>' + (m.on && c ? stag('Public') : stag('Held back')) + '</td><td><div class="row"><button class="btn alt sm" data-act="consent" data-id="' + m.id + '">' + (c ? 'View' : can(2) ? 'Record' : 'View') + '</button>' + (c && can(2) ? '<button class="btn warn sm" data-act="withdrawphoto" data-id="' + m.id + '">Withdraw</button>' : '') + '</div></td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">No photos match.</td></tr>') + '</table>';
   } else {
     h += '<p class="sub">This tab is a record of permission. To edit, approve or withdraw a story, open it on the Stories page.</p><table><tr><th>Story</th><th>Who agreed</th><th>When</th><th>Guardian (if a minor)</th><th>Status</th><th></th></tr>' + (sl.map((x) => { const c = x.consent; return '<tr><td><b>' + x.title + '</b><br><span class="sub">' + x.project + '</span></td><td>' + (c ? esc(c.by) : '<span style="color:var(--err)">Not recorded</span>') + '</td><td>' + (c ? c.date : '-') + '</td><td>' + (c && c.minor ? esc(c.g) + ' (' + c.rel + ')' : '-') + '</td><td>' + stag(sstatus(x)) + '</td><td><button class="btn alt sm" data-act="openstory" data-id="' + x.id + '">Open story</button></td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">No stories match.</td></tr>') + '</table>';
   }
@@ -484,7 +488,7 @@ function openMedia(id) {
 const reopen = (id) => { if (!$('#mod').hidden) openMedia(id); render(); };
 // ---------- admin and website pages (restored) ----------
 PAGES.menus = () => head('Menus', 'Choose which pages appear in the header and footer of the public site.') + ro() + '<table><tr><th>Page</th><th>Header</th><th>Footer</th></tr>' + pages.filter((p) => p.s === 'Published').map((p, k) => '<tr><td>' + p.t + '</td><td><input type="checkbox"' + (k < 4 ? ' checked' : '') + (can(2) ? '' : ' disabled') + '></td><td><input type="checkbox"' + (k > 1 ? ' checked' : '') + (can(2) ? '' : ' disabled') + '></td></tr>').join('') + '</table>';
-PAGES.users = () => head('Staff accounts', 'Who can sign in and what they can do.', '<button class="btn" data-act="invite">Add a staff member</button>') + '<table><tr><th>Name</th><th>Email</th><th>Role</th><th>Sign-in code</th></tr>' + users.map((u) => '<tr><td><b>' + u.n + '</b></td><td>' + u.e + '</td><td><select><option' + (u.r === 'Viewer' ? ' selected' : '') + '>Viewer</option><option' + (u.r === 'Editor' ? ' selected' : '') + '>Editor</option><option' + (u.r === 'Admin' ? ' selected' : '') + '>Admin</option></select></td><td>' + u.mfa + '</td></tr>').join('') + '</table>';
+PAGES.users = () => head('Staff accounts', 'Who can sign in and what they can do.', can(3) ? '<button class="btn" data-act="invite">Add a staff member</button>' : '') + ro() + '<table><tr><th>Name</th><th>Email</th><th>Role</th><th>Sign-in code</th></tr>' + users.map((u) => '<tr><td><b>' + u.n + '</b></td><td>' + u.e + '</td><td><select' + (can(3) ? '' : ' disabled') + '><option' + (u.r === 'Viewer' ? ' selected' : '') + '>Viewer</option><option' + (u.r === 'Editor' ? ' selected' : '') + '>Editor</option><option' + (u.r === 'Admin' ? ' selected' : '') + '>Admin</option></select></td><td>' + u.mfa + '</td></tr>').join('') + '</table>';
 PAGES.account = () => head('My account', 'Your own sign-in details.') + '<div class="card" style="max-width:760px"><label class="f">Name</label><input class="in" value="' + (role === 3 ? 'Megan De Graw' : role === 2 ? 'Maria Tan' : 'Board member') + '"><label class="f">Sign-in code app</label><p style="margin:0">On. <button class="link" data-act="codes">Get new recovery codes</button></p><div class="row" style="margin-top:14px"><button class="btn" data-act="savepw">Change password</button></div></div>';
 PAGES.audit = () => head('Audit log', 'Who changed, published, approved, withdrew or exported what, and when.') + '<table><tr><th>When</th><th>Who</th><th>What</th></tr>' + audit.map((a) => '<tr><td>' + a[0] + '</td><td>' + a[1] + '</td><td>' + a[2] + '</td></tr>').join('') + '</table>';
 PAGES.security = () => head('Security', 'Decoy addresses and failed sign-ins. Admins only.') + '<table><tr><th>When</th><th>What was probed</th><th>From</th></tr><tr><td>Today 03:12</td><td>/wp-login.php (decoy)</td><td>203.0.113.8</td></tr><tr><td>Yesterday</td><td>/backup.zip (decoy)</td><td>198.51.100.4</td></tr></table>';
@@ -586,14 +590,13 @@ function render() {
   const key = name === 'inquiry' || name === 'contact' || name === 'search' ? name : name;
   const sec = PAGES[key] ? key : 'today';
   // a role change can leave the page forbidden: send back to Today
-  const nav = NAV.flatMap((s) => s.items).find((i) => i[0] === sec);
-  if (nav && !can(nav[2])) { page = 'today'; return render(); }
+  if (!vis(sec) && sec !== 'account') { page = landing(); return render(); }
   side();
   $('#side').classList.remove('open');
   $('#page').innerHTML = PAGES[sec](arg);
   window.scrollTo(0, 0);
 }
-const go = (p) => { if (p === 'stories') { tab.md = 'stories'; p = 'media'; } page = p; render(); };
+const go = (p) => { if (p === 'stories') { tab.md = 'stories'; p = 'media'; } if (p === 'today' && role === 2) p = 'pages'; page = p; render(); };
 
 document.addEventListener('click', (e) => {
   const row = e.target.closest('tr[data-mid],tr[data-sid]');
@@ -663,6 +666,7 @@ document.addEventListener('change', (e) => {
 });
 $('#menu').addEventListener('click', () => { const o = $('#side').classList.toggle('open'); $('#menu').setAttribute('aria-expanded', o); });
 document.addEventListener('click', (e) => { if ($('#side').classList.contains('open') && !e.target.closest('#side,#menu')) $('#side').classList.remove('open'); });
+$('#me').addEventListener('click', () => go('account'));
 $('#role').addEventListener('change', (e) => { role = +e.target.value; render(); });
 $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) go('search:' + e.target.value.trim()); });
 $('#mod').addEventListener('input', () => { const m = ctarget(modalId); if (m && $('#cf-meta')) $('#cf-meta').textContent = metaText(m, formValues()); });
