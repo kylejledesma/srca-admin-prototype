@@ -271,7 +271,7 @@ const NAV = [
  {g:'Impact',items:[['impact','Overview by pillar',1],['reports','Reports',1]]},
  {g:'Programs',items:[['projects','Projects',1],['businesses','Businesses',1],['university','University board',1,'uni']]},
  {g:'Website',items:[['pages','Pages',1],['posts','Blog posts',1],['media','Media',1,'stories'],['menus','Menus',1]]},
- {g:'Admin',items:[['users','Staff accounts',3],['account','My account',1],['audit','Audit log',3],['security','Security',3],['data','Advanced: Data Tables',3,'','adv']]}
+ {g:'Admin',items:[['users','Accounts',3],['account','My account',1],['audit','Audit and Security',3],['data','Advanced: Data Tables',3,'','adv']]}
 ];
 const SECTION = {};
 NAV.forEach((s) => s.items.forEach((i) => SECTION[i[0]] = s.g));
@@ -488,10 +488,10 @@ function openMedia(id) {
 const reopen = (id) => { if (!$('#mod').hidden) openMedia(id); render(); };
 // ---------- admin and website pages (restored) ----------
 PAGES.menus = () => head('Menus', 'Choose which pages appear in the header and footer of the public site.') + ro() + '<table><tr><th>Page</th><th>Header</th><th>Footer</th></tr>' + pages.filter((p) => p.s === 'Published').map((p, k) => '<tr><td>' + p.t + '</td><td><input type="checkbox"' + (k < 4 ? ' checked' : '') + (can(2) ? '' : ' disabled') + '></td><td><input type="checkbox"' + (k > 1 ? ' checked' : '') + (can(2) ? '' : ' disabled') + '></td></tr>').join('') + '</table>';
-PAGES.users = () => head('Staff accounts', 'Who can sign in and what they can do.', can(3) ? '<button class="btn" data-act="invite">Add a staff member</button>' : '') + ro() + '<table><tr><th>Name</th><th>Email</th><th>Role</th><th>Sign-in code</th></tr>' + users.map((u) => '<tr><td><b>' + u.n + '</b></td><td>' + u.e + '</td><td><select' + (can(3) ? '' : ' disabled') + '><option' + (u.r === 'Viewer' ? ' selected' : '') + '>Viewer</option><option' + (u.r === 'Editor' ? ' selected' : '') + '>Editor</option><option' + (u.r === 'Admin' ? ' selected' : '') + '>Admin</option></select></td><td>' + u.mfa + '</td></tr>').join('') + '</table>';
+PAGES.users = () => head('Accounts', 'Who can sign in and what they can do.', can(3) ? '<button class="btn" data-act="invite">Add a staff member</button>' : '') + ro() + '<table><tr><th>Name</th><th>Email</th><th>Role</th><th>Sign-in code</th></tr>' + users.map((u) => '<tr><td><b>' + u.n + '</b></td><td>' + u.e + '</td><td><select' + (can(3) ? '' : ' disabled') + '><option' + (u.r === 'Viewer' ? ' selected' : '') + '>Viewer</option><option' + (u.r === 'Editor' ? ' selected' : '') + '>Editor</option><option' + (u.r === 'Admin' ? ' selected' : '') + '>Admin</option></select></td><td>' + u.mfa + '</td></tr>').join('') + '</table>';
 PAGES.account = () => head('My account', 'Your own sign-in details.') + '<div class="card" style="max-width:760px"><label class="f">Name</label><input class="in" value="' + (role === 3 ? 'Megan De Graw' : role === 2 ? 'Maria Tan' : 'Board member') + '"><label class="f">Sign-in code app</label><p style="margin:0">On. <button class="link" data-act="codes">Get new recovery codes</button></p><div class="row" style="margin-top:14px"><button class="btn" data-act="savepw">Change password</button></div></div>';
-PAGES.audit = () => head('Audit log', 'Who changed, published, approved, withdrew or exported what, and when.') + '<table><tr><th>When</th><th>Who</th><th>What</th></tr>' + audit.map((a) => '<tr><td>' + a[0] + '</td><td>' + a[1] + '</td><td>' + a[2] + '</td></tr>').join('') + '</table>';
-PAGES.security = () => head('Security', 'Decoy addresses and failed sign-ins. Admins only.') + '<table><tr><th>When</th><th>What was probed</th><th>From</th></tr><tr><td>Today 03:12</td><td>/wp-login.php (decoy)</td><td>203.0.113.8</td></tr><tr><td>Yesterday</td><td>/backup.zip (decoy)</td><td>198.51.100.4</td></tr></table>';
+PAGES._audit = () => head('Audit log', 'Who changed, published, approved, withdrew or exported what, and when.') + '<table><tr><th>When</th><th>Who</th><th>What</th></tr>' + audit.map((a) => '<tr><td>' + a[0] + '</td><td>' + a[1] + '</td><td>' + a[2] + '</td></tr>').join('') + '</table>';
+PAGES._security = () => head('Security', 'Decoy addresses and failed sign-ins. Admins only.') + '<table><tr><th>When</th><th>What was probed</th><th>From</th></tr><tr><td>Today 03:12</td><td>/wp-login.php (decoy)</td><td>203.0.113.8</td></tr><tr><td>Yesterday</td><td>/backup.zip (decoy)</td><td>198.51.100.4</td></tr></table>';
 PAGES.data = () => head('Advanced: Data Tables', 'The raw database tables. This is a power tool for admins: use the normal pages above for everyday work, because they check your entries.') + '<div class="notice">Changes here skip the checks that the normal pages do. Every change is still logged.</div><table><tr><th>Table</th><th>Rows</th></tr>' + [['inquiries', 8], ['contacts', 7], ['field_entries', 5], ['projects', 5], ['university_problems', 4], ['pillars', 3], ['media', media.length], ['stories', stories.length]].map((t) => '<tr class="click" data-act="opentable"><td><b>' + t[0] + '</b></td><td>' + t[1] + '</td></tr>').join('') + '</table>';
 PAGES.search = (q) => {
   const k = q.toLowerCase();
@@ -499,6 +499,13 @@ PAGES.search = (q) => {
   const prj = PROJECTS.filter((p) => p.toLowerCase().includes(k));
   const sto = stories.filter((x) => (x.title + ' ' + x.text + ' ' + x.project).toLowerCase().includes(k));
   return head('Search: "' + esc(q) + '"', 'Matches across people, inquiries, projects and stories.') + '<h2>People and inquiries</h2>' + (hit.map((i) => '<div class="attn" data-go="inquiry:' + i.id + '"><span><b>' + esc(i.name) + '</b> · ' + i.type + ' · ' + i.status + '</span><span class="link">Open</span></div>').join('') || '<p class="lead">None found.</p>') + '<h2 style="margin-top:20px">Projects</h2>' + (prj.map((p) => '<div class="attn" data-go="projects"><span>' + p + '</span><span class="link">Open</span></div>').join('') || '<p class="lead">None found.</p>') + '<h2 style="margin-top:20px">Stories</h2>' + (sto.map((x) => '<div class="attn" data-act="openstory" data-id="' + x.id + '"><span><b>' + esc(x.title || 'Untitled story') + '</b> · ' + sstatus(x) + '</span><span class="link">Open</span></div>').join('') || '<p class="lead">None found.</p>');
+};
+
+PAGES.audit = () => {
+  const cur = tab.as || 'audit';
+  const inner = (cur === 'security' ? PAGES._security : PAGES._audit)().replace(/^<h1>.*?<\/h1>/, '');
+  const tb = (k, label) => '<button class="tab" role="tab" aria-selected="' + (cur === k) + '" data-tab="as|' + k + '">' + label + '</button>';
+  return '<h1>Audit and Security</h1><div class="tabs" role="tablist" style="margin-top:14px">' + tb('audit', 'Audit log') + tb('security', 'Security') + '</div>' + inner;
 };
 
 // ---------- stories ----------
@@ -596,7 +603,7 @@ function render() {
   $('#page').innerHTML = PAGES[sec](arg);
   window.scrollTo(0, 0);
 }
-const go = (p) => { if (p === 'stories') { tab.md = 'stories'; p = 'media'; } if (p === 'today' && role === 2) p = 'pages'; page = p; render(); };
+const go = (p) => { if (p === 'stories') { tab.md = 'stories'; p = 'media'; } if (p === 'security') { tab.as = 'security'; p = 'audit'; } if (p === 'today' && role === 2) p = 'pages'; page = p; render(); };
 
 document.addEventListener('click', (e) => {
   const row = e.target.closest('tr[data-mid],tr[data-sid]');
