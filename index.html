@@ -130,6 +130,38 @@ input.sw:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .mod h2{margin-top:0}
 .meta{background:#F5F9F8;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-family:Consolas,monospace;font-size:12.5px;white-space:pre-wrap;color:var(--slate)}
 .req{color:var(--err);font-weight:700}
+.dt-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.dt-tab{background:#fff;border:1px solid var(--rule);border-radius:99px;padding:6px 14px;cursor:pointer;color:var(--slate);font-weight:500}
+.dt-tab[aria-selected=true]{background:var(--ocean);border-color:var(--ocean);color:#fff;font-weight:600}
+.dt-tab small{opacity:.7;margin-left:6px}
+.dt-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--rule);border-bottom:0;border-radius:12px 12px 0 0;padding:8px 10px;position:relative}
+.dt-bar .vw{font-weight:700;color:var(--ocean);margin-right:8px}
+.dt-btn{background:none;border:1px solid transparent;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--slate);font-size:14px}
+.dt-btn:hover{background:#F2F9F7}
+.dt-btn.on{background:var(--sky);color:var(--teal);font-weight:600}
+.dt-bar input[type=search]{padding:5px 10px;border:1px solid var(--rule);border-radius:8px;min-width:0;width:170px}
+.dt-pop{position:absolute;top:100%;left:10px;z-index:6;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px;min-width:270px;max-width:92vw}
+.dt-pop label{display:flex;gap:8px;align-items:center;padding:3px 0}
+.dt-pop select,.dt-pop input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;margin:4px 0 8px}
+.dt-wrap{overflow:auto;max-height:calc(100vh - 380px);min-height:260px;border:1px solid var(--rule);background:#fff}
+table.dtg{display:table!important;border:0;border-radius:0;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;overflow:visible}
+.dtg th{position:sticky;top:0;z-index:2;white-space:nowrap;padding:8px 10px;border-right:1px solid #D5E6E2;border-bottom:1px solid var(--rule);cursor:pointer;user-select:none}
+.dtg th .ty{display:inline-block;width:18px;color:var(--teal);font-weight:700;text-transform:none;letter-spacing:0}
+.dtg td{border-top:0;border-bottom:1px solid #E5EFED;border-right:1px solid #EEF4F3;padding:0;height:36px;max-width:320px;vertical-align:middle}
+td.dtc{padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:cell;min-width:130px}
+td.dtc.sel{outline:2px solid var(--teal);outline-offset:-2px;background:#F2F9F7}
+td.dtc.dro{color:var(--slate)}
+.dtc input.ed,.dtc select.ed,.dtc textarea.ed{width:100%;border:0;outline:0;background:#fff;font:inherit;padding:0;margin:0;min-height:0}
+.dtc textarea.ed{min-height:90px;white-space:normal}
+.dtr:hover td{background:#F7FBFA}
+.dtr.picked td{background:#E4F2EF}
+td.dtn{width:78px;min-width:78px;text-align:left;color:var(--slate);font-size:12px;padding:0 8px;position:sticky;left:0;background:#fff;z-index:1;white-space:nowrap}
+.dtn .x{border:0;background:none;cursor:pointer;color:var(--teal);font-size:14px;padding:2px 4px}
+.dtg input.cb{width:16px;height:16px;accent-color:var(--teal);cursor:pointer;vertical-align:middle}
+.dtag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;color:var(--ink)}
+.dtchip{display:inline-block;padding:1px 8px;border-radius:6px;background:#E3E8FB;font-size:13px}
+.dt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--rule);border-top:0;border-radius:0 0 12px 12px;padding:8px 12px;color:var(--slate);font-size:13px}
+.dt-add{background:none;border:0;color:var(--teal);font-weight:600;cursor:pointer}
 .guide{position:fixed;right:18px;bottom:18px;max-width:300px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate);box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:8}
 .guide b{color:var(--ocean)}
 .guide button{float:right;background:none;border:0;cursor:pointer;color:var(--slate)}
@@ -169,13 +201,55 @@ const inquiries = [
  {id:8,name:'Olivia Marsh',org:'',type:'Other',status:'New',owner:'',age:1,pillar:'Education',msg:'Can I visit the projects in person next year?',notes:[]}
 ];
 const LATE = 5; // working days approximated as calendar days here
+// Field entries mirror the real field_entries table: one row per report, each type fills only its own figures.
+// type: visit, people_served, business_metrics, school_report, story, expense (new).
+const CATS = {'Education': ['Tuition', 'School supplies', 'Mentoring session'], 'Basic Human Needs': ['Water: capital', 'Water: installation', 'Water: awareness', 'Housing: labor', 'Housing: materials', 'Food', 'Emergency aid'], 'Job Creation': []};
+const EXP_CATS = ['School supplies', 'Mentoring session', 'Water: capital', 'Water: installation', 'Water: awareness', 'Housing: labor', 'Housing: materials', 'Food', 'Emergency aid'];
+const TYPE_LABEL = {visit: 'Project visit', people_served: 'People served', business_metrics: 'Business report', school_report: 'School report', story: 'Story', expense: 'Expense'};
+const nfmt = (n) => Number(n || 0).toLocaleString();
+const pillarOf = (p) => (dtProjects.find((x) => x.name === p) || {}).pillar || '';
+function edetail(e) {
+  const n = e.note ? ' ' + e.note : '';
+  if (e.type === 'expense') return 'Spent SBD ' + nfmt(e.amt) + ' on ' + String(e.cat).toLowerCase() + '.' + n;
+  if (e.type === 'people_served') return nfmt(e.people) + ' people served.' + n;
+  if (e.type === 'business_metrics') return nfmt(e.emp) + ' workers, ' + nfmt(e.hours) + ' hours, money in SBD ' + nfmt(e.rev) + ', money out SBD ' + nfmt(e.costs) + '.' + n;
+  if (e.type === 'school_report') return nfmt(e.students) + ' students enrolled, tuition paid SBD ' + nfmt(e.tuition) + '.' + n;
+  return (e.note || '').trim();
+}
+function efig(e) {
+  if (e.type === 'expense') return 'SBD ' + nfmt(e.amt);
+  if (e.type === 'people_served') return nfmt(e.people) + ' people';
+  if (e.type === 'business_metrics') return 'in ' + nfmt(e.rev) + ' / out ' + nfmt(e.costs);
+  if (e.type === 'school_report') return nfmt(e.students) + ' students';
+  return '-';
+}
+const E = (o) => Object.defineProperties(o, {pillar: {get() { return pillarOf(this.project); }}, kind: {get() { return this.type === 'expense' ? 'Expense: ' + (this.cat || 'no category') : TYPE_LABEL[this.type]; }}, detail: {get() { return edetail(this); }}});
 const entries = [
- {id:101,date:'Dec 1',staff:'Field: J. Maelasi',pillar:'Education',kind:'School supplies',project:'Gizo Primary Supplies',detail:'Bought 120 exercise books and pencils. SBD 1,850.',photo:'Yes (consent given)',status:'Pending'},
- {id:102,date:'Dec 1',staff:'Field: R. Sope',pillar:'Basic Human Needs',kind:'Water: installation',project:'Auki Village Water Tank',detail:'Tank stand finished, pipes laid to 3 houses.',photo:'No photos',status:'Pending'},
- {id:103,date:'Nov 30',staff:'Field: J. Maelasi',pillar:'Job Creation',kind:'Business report',project:'Gizo Fish Drying',detail:'7 workers, 210 hours, money in SBD 4,200, money out SBD 3,100.',photo:'Yes (consent given)',status:'Pending'},
- {id:104,date:'Nov 29',staff:'Field: T. Wale',pillar:'Basic Human Needs',kind:'Housing repair: materials',project:'Honiara Roof Repairs',detail:'Roofing iron and nails for 4 homes. SBD 6,400.',photo:'Photo of a child, guardian consent missing',status:'Pending'},
- {id:105,date:'Nov 28',staff:'Field: R. Sope',pillar:'Education',kind:'Mentoring',project:'Auki Youth Mentoring',detail:'12 sessions this week, 18 students.',photo:'No photos',status:'Approved'}
+ E({id:101,date:'Dec 1',ts:1201,staff:'Field: J. Maelasi',project:'Gizo Primary Supplies',type:'expense',cat:'School supplies',amt:1850,note:'120 exercise books and pencils.',photo:'Yes (consent given)',status:'Pending'}),
+ E({id:102,date:'Dec 1',ts:1201,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'expense',cat:'Water: installation',amt:3200,note:'Tank stand finished, pipes laid to 3 houses.',photo:'No photos',status:'Pending'}),
+ E({id:103,date:'Nov 30',ts:1130,staff:'Field: J. Maelasi',project:'Gizo Fish Drying',type:'business_metrics',emp:7,hours:210,rev:4200,costs:3100,note:'',photo:'Yes (consent given)',status:'Pending'}),
+ E({id:104,date:'Nov 29',ts:1129,staff:'Field: T. Wale',project:'Honiara Roof Repairs',type:'expense',cat:'Housing: materials',amt:6400,note:'Roofing iron and nails for 4 homes.',photo:'Photo of a child, guardian consent missing',status:'Pending'}),
+ E({id:105,date:'Nov 28',ts:1128,staff:'Field: R. Sope',project:'Auki Youth Mentoring',type:'people_served',people:18,note:'12 sessions this week.',photo:'No photos',status:'Approved'}),
+ E({id:106,date:'Nov 25',ts:1125,staff:'Field: J. Maelasi',project:'Gizo Primary Supplies',type:'school_report',students:120,tuition:9800,note:'Term 4.',photo:'No photos',status:'Approved'}),
+ E({id:107,date:'Nov 20',ts:1120,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'people_served',people:150,note:'',photo:'No photos',status:'Approved'}),
+ E({id:108,date:'Nov 22',ts:1122,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'expense',cat:'Water: capital',amt:14200,note:'Tank and fittings.',photo:'No photos',status:'Approved'}),
+ E({id:109,date:'Nov 18',ts:1118,staff:'Field: T. Wale',project:'Honiara Roof Repairs',type:'people_served',people:60,note:'',photo:'No photos',status:'Approved'}),
+ E({id:110,date:'Nov 18',ts:1118,staff:'Field: T. Wale',project:'Honiara Roof Repairs',type:'expense',cat:'Housing: labor',amt:5100,note:'Crew of 6 for two weeks.',photo:'No photos',status:'Approved'}),
+ E({id:111,date:'Nov 15',ts:1115,staff:'Field: J. Maelasi',project:'Gizo Fish Drying',type:'business_metrics',emp:7,hours:200,rev:3900,costs:3000,note:'',photo:'No photos',status:'Approved'}),
+ E({id:112,date:'Nov 28',ts:1128,staff:'Field: J. Maelasi',project:'Honiara Coconut Oil',type:'business_metrics',emp:12,hours:340,rev:6800,costs:7400,note:'',photo:'No photos',status:'Approved'}),
+ E({id:113,date:'Nov 28',ts:1128,staff:'Field: T. Wale',project:'Auki Carpentry',type:'business_metrics',emp:5,hours:150,rev:2100,costs:2600,note:'',photo:'No photos',status:'Approved'}),
+ E({id:114,date:'Nov 10',ts:1110,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'expense',cat:'Water: awareness',amt:450,note:'Hygiene talks in 3 villages.',photo:'No photos',status:'Approved'}),
+ E({id:115,date:'Nov 12',ts:1112,staff:'Field: J. Maelasi',project:'Gizo Primary Supplies',type:'expense',cat:'School supplies',amt:3600,note:'Term 4 supplies.',photo:'No photos',status:'Approved'}),
+ E({id:116,date:'Nov 12',ts:1112,staff:'Field: R. Sope',project:'Auki Youth Mentoring',type:'expense',cat:'Mentoring session',amt:1200,note:'Mentor travel and materials.',photo:'No photos',status:'Approved'}),
+ E({id:117,date:'Nov 8',ts:1108,staff:'Field: T. Wale',project:'Honiara Food Pantry',type:'expense',cat:'Food',amt:3800,note:'Rice, flour and oil for 220 people.',photo:'No photos',status:'Approved'}),
+ E({id:118,date:'Nov 8',ts:1108,staff:'Field: T. Wale',project:'Honiara Food Pantry',type:'people_served',people:220,note:'',photo:'No photos',status:'Approved'}),
+ E({id:119,date:'Nov 5',ts:1105,staff:'Field: T. Wale',project:'Honiara Food Pantry',type:'expense',cat:'Emergency aid',amt:3100,note:'Cyclone relief packs.',photo:'No photos',status:'Approved'})
 ];
+// Impact numbers are always calculated from approved entries only.
+const approvedEntries = () => entries.filter((e) => e.status === 'Approved');
+const servedBy = (pl) => approvedEntries().filter((e) => e.type === 'people_served' && (!pl || e.pillar === pl)).reduce((a, e) => a + (e.people || 0), 0);
+function latestPer(type) { const m = {}; approvedEntries().filter((e) => e.type === type).forEach((e) => { if (!m[e.project] || e.ts > m[e.project].ts) m[e.project] = e; }); return Object.values(m); }
+const spendBy = (pl) => CATS[pl].map((c) => [c, c === 'Tuition' ? approvedEntries().filter((e) => e.type === 'school_report' && e.pillar === pl).reduce((a, e) => a + (e.tuition || 0), 0) : approvedEntries().filter((e) => e.type === 'expense' && e.cat === c && e.pillar === pl).reduce((a, e) => a + (e.amt || 0), 0)]);
 const CG = (by, date, how, rec, minor, g, rel) => ({by, date, how, rec, minor: !!minor, g, rel, gdate: date});
 const media = [
  {id:1,file:'gizo-class-photo.jpg',kind:'Photo',bytes:412,dims:'2400 x 1600',added:'Nov 28',ts:1128,by:'R. Sope',desc:'Class at Gizo Primary holding new exercise books.',people:true,who:'6 children',src:'Uploaded',on:true,keep:false,used:['Our work: Education'],hue:'#177A70',consent:CG('Guardians of 6 children (group form)','2026-11-28','Signed paper form, scanned','R. Sope',true,'Rose Maelasi (for the group)','Parent')},
@@ -190,7 +264,7 @@ const media = [
  {id:10,file:'fish-drying-how-it-works.mp4',kind:'Video',bytes:38400,dims:'1280 x 720',dur:'0:48',added:'Dec 1',ts:1201,by:'J. Maelasi',desc:'How fish are dried and sold.',people:true,who:'3 adults',src:'Uploaded',on:false,keep:false,used:[],hue:'#A92D3B',consent:null}
 ];
 const S = (o) => Object.defineProperties(o, {file: {get() { return this.title; }}, who: {get() { return this.teller; }}});
-const PROJECTS = ['Gizo Fish Drying', 'Auki Youth Mentoring', 'Honiara Roof Repairs', 'Auki Carpentry', 'Gizo Primary Supplies', 'Auki Village Water Tank'];
+const PROJECTS = ['Gizo Fish Drying', 'Auki Youth Mentoring', 'Honiara Roof Repairs', 'Auki Carpentry', 'Gizo Primary Supplies', 'Auki Village Water Tank', 'Honiara Coconut Oil', 'Honiara Food Pantry'];
 const stories = [
  S({id:1,title:'Mary opens her stall',project:'Gizo Fish Drying',pillar:'Job Creation',teller:'Mary Kekeo',src:'Field app',text:'Mary learned to dry and sell fish at Gizo Fish Drying. After six months she saved enough to open her own stall at the market. She now trains a new worker every month.',orig:'Mary learned to dry and sell fish at Gizo Fish Drying. After 6 months she saved enough to open her own stall at the market. She now trains a new worker every month.',consent:CG('Mary Kekeo','2026-11-12','Verbal, recorded on the field app','R. Sope'),approved:true,withdrawn:false,media:[2]}),
  S({id:2,title:'What mentoring changed',project:'Auki Youth Mentoring',pillar:'Education',teller:'Four students',src:'Field app',text:'Four students describe how weekly mentoring helped them finish their homework and think about work after school.',orig:'Four students describe how weekly mentoring helped them finish their homework and think about work after school.',consent:CG('Four students (with guardians)','2026-11-18','Signed paper form, scanned','R. Sope',true,'Rose Maelasi (for the group)','Parent'),approved:true,withdrawn:false,media:[1]}),
@@ -266,9 +340,9 @@ const counts = () => ({inquiries: inquiries.filter((i) => i.status === 'New').le
 
 const NAV = [
  {g:'',items:[['today','Today',1]]},
+ {g:'Impact',items:[['impact','Overview by pillar',1],['reports','Reports',1]]},
  {g:'People',items:[['inquiries','Inquiries',1,'inquiries'],['contacts','Contacts',1],['emails','Emails',1]]},
  {g:'Field Work',items:[['review','Review Queue',1,'review'],['consent','Consent',3,'consent'],['entries','All entries',1]]},
- {g:'Impact',items:[['impact','Overview by pillar',1],['reports','Reports',1]]},
  {g:'Programs',items:[['projects','Projects',1],['businesses','Businesses',1],['university','University board',1,'uni']]},
  {g:'Website',items:[['pages','Pages',1],['posts','Blog posts',1],['media','Media',1,'stories'],['menus','Menus',1]]},
  {g:'Admin',items:[['users','Accounts',3],['account','My account',1],['audit','Audit and Security',3],['data','Advanced: Data Tables',3,'','adv']]}
@@ -310,8 +384,8 @@ PAGES.today = () => {
   h += '<div class="grid g4" style="margin-bottom:22px">'
    + '<div class="card stat"><b>' + c.inquiries + '</b><span>New inquiries</span><small>' + late.length + ' waiting over ' + LATE + ' working days</small></div>'
    + '<div class="card stat"><b>' + c.review + '</b><span>Field entries to review</span></div>'
-   + '<div class="card stat"><b>1,196</b><span>People served this year<span class="sample">Sample</span></span></div>'
-   + '<div class="card stat"><b>' + money(13100) + '</b><span>Business money in, this month<span class="sample">Sample</span></span></div></div>';
+   + '<div class="card stat"><b>' + nfmt(servedBy()) + '</b><span>People served<span class="sample">Sample</span></span></div>'
+   + '<div class="card stat"><b>' + money(latestPer('business_metrics').reduce((a, e) => a + e.rev, 0)) + '</b><span>Business money in, latest month<span class="sample">Sample</span></span></div></div>';
   h += '<h2>Needs attention</h2>';
   const items = [];
   late.forEach((i) => items.push(['red', 'Inquiry from ' + i.name + ' has waited ' + i.age + ' days with no reply', 'inquiry:' + i.id]));
@@ -405,21 +479,34 @@ PAGES.consent = () => {
   return h;
 };
 PAGES.entries = () => {
-  const f = tab.ef || '';
-  let h = head('All entries', 'Everything field staff have reported, searchable by pillar, project and date.') + '<div class="filters"><select data-ef="1"><option value="">All pillars</option>' + pillars.map((p) => '<option' + (f === p.n ? ' selected' : '') + '>' + p.n + '</option>').join('') + '</select></div>';
-  h += '<table><tr><th>Date</th><th>Project</th><th>Kind</th><th>Pillar</th><th>Status</th></tr>' + entries.filter((e) => !f || e.pillar === f).map((e) => '<tr><td>' + e.date + '</td><td>' + e.project + '</td><td>' + e.kind + '</td><td>' + e.pillar + '</td><td>' + stag(e.status) + '</td></tr>').join('') + '</table>';
+  const f = tab.ef || '', t = tab.et || '';
+  let h = head('All entries', 'Everything field staff have reported, searchable by pillar, project, type and date.');
+  h += '<div class="notice"><b>Recording spending:</b> staff add an <b>Expense</b> entry: pick a category, enter the amount in Solomon Islands dollars, and choose the project, which sets the pillar. Tuition is entered in the <b>School report</b>, so it is never counted twice.</div>';
+  h += '<div class="filters"><select data-ef="1"><option value="">All pillars</option>' + pillars.map((p) => '<option' + (f === p.n ? ' selected' : '') + '>' + p.n + '</option>').join('') + '</select><select data-et="1"><option value="">All types</option>' + Object.keys(TYPE_LABEL).map((k) => '<option value="' + k + '"' + (t === k ? ' selected' : '') + '>' + TYPE_LABEL[k] + '</option>').join('') + '</select></div>';
+  h += '<table><tr><th>Date</th><th>Project</th><th>Type</th><th>Figure</th><th>Pillar</th><th>Status</th></tr>' + (entries.filter((e) => (!f || e.pillar === f) && (!t || e.type === t)).map((e) => '<tr><td>' + e.date + '</td><td>' + e.project + '</td><td>' + e.kind + '</td><td>' + efig(e) + '</td><td>' + e.pillar + '</td><td>' + stag(e.status) + '</td></tr>').join('') || '<tr><td colspan="6" class="empty">No entries match.</td></tr>') + '</table>';
   return h;
 };
-
 PAGES.impact = () => {
-  let h = head('Overview by pillar', 'How each pillar is doing, from approved field entries. For directors and the board. Read only.', '') + '<div class="notice">All figures are sample data until SRCA\'s real records are entered.</div>';
-  const max = Math.max(...pillars.flatMap((p) => p.spend.map((s) => s[1])));
-  h += '<div class="grid g2">' + pillars.map((p) => '<div class="card"><h2>' + p.n + '</h2><p style="margin:0 0 12px"><b style="font-size:26px;color:var(--ocean)">' + p.served + '</b> people served<span class="sample">Sample</span></p>' + p.spend.map((s) => '<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>' + s[0] + '</span><span>' + money(s[1]) + '</span></div><div class="bar"><i style="width:' + Math.round(s[1] / max * 100) + '%"></i></div></div>').join('') + '</div>').join('') + '</div>';
+  const pend = entries.filter((e) => e.status === 'Pending').length, biz = latestPer('business_metrics'), sch = latestPer('school_report');
+  let h = head('Overview by pillar', 'How each pillar is doing, calculated from approved field entries. For directors and the board. Read only.');
+  h += '<div class="notice">All figures are sample data until SR&amp;C real records are entered. ' + (pend ? pend + ' entries are still waiting for review and are not counted. <button class="link" data-go="review">Open the Review Queue</button>' : 'Every entry has been reviewed.') + '</div>';
+  const max = Math.max(1, ...PL.flatMap((p) => spendBy(p).map((x) => x[1])));
+  h += '<div class="grid g2">' + PL.map((p) => {
+    let b = '<div class="card"><h2>' + p + '</h2>';
+    b += '<p style="margin:0 0 4px"><b style="font-size:26px;color:var(--ocean)">' + nfmt(servedBy(p)) + '</b> people served<span class="sample">Sample</span></p>';
+    if (p === 'Education') b += '<p class="sub" style="margin:0 0 10px">' + nfmt(sch.reduce((a, e) => a + e.students, 0)) + ' students enrolled (latest report per school)</p>';
+    if (p === 'Job Creation') b += '<p class="sub" style="margin:0 0 10px">' + nfmt(biz.reduce((a, e) => a + e.emp, 0)) + ' people employed across ' + biz.length + ' businesses (latest report each)</p>';
+    if (CATS[p].length) { const sp = spendBy(p); b += '<p class="sub" style="margin:8px 0 4px"><b>Spending by category (SBD)</b> · total ' + nfmt(sp.reduce((a, x) => a + x[1], 0)) + '</p>' + sp.map((x) => '<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>' + x[0] + '</span><span>' + (x[1] ? money(x[1]) : 'none recorded') + '</span></div><div class="bar"><i style="width:' + Math.round(x[1] / max * 100) + '%"></i></div></div>').join(''); }
+    else b += '<p class="sub" style="margin:8px 0 4px">Money in: ' + money(biz.reduce((a, e) => a + e.rev, 0)) + ' · money out: ' + money(biz.reduce((a, e) => a + e.costs, 0)) + ' (latest month per business)</p><p><button class="link" data-go="businesses">See each business</button></p>';
+    return b + '</div>';
+  }).join('') + '</div>';
+  h += '<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;color:var(--ocean)">How these numbers are calculated</summary><ul style="margin:10px 0 0;padding-left:20px;color:var(--slate)"><li>Only <b>approved</b> entries count. Nobody types a result into this page.</li><li><b>People served</b> adds every approved People served entry for the pillar.</li><li><b>Spending</b> adds approved Expense entries by category. Tuition comes from School reports, so it appears once.</li><li><b>Workers, students, money in and money out</b> use only the latest approved report for each business or school, so the same people are not counted every month.</li><li>The pillar of an entry comes from its project.</li></ul></details>';
   return h;
 };
 PAGES.businesses = () => {
-  let h = head('Businesses', 'How each SRCA business is doing and how close it is to covering its own costs.') + '<div class="notice">Sample figures from the latest approved business reports.</div>';
-  h += '<table><tr><th>Business</th><th>Workers</th><th>Hours</th><th>Money in</th><th>Money out</th><th style="width:22%">Covering its costs</th></tr>' + businesses.map((b) => '<tr><td><b>' + b.n + '</b><br><small>Since ' + b.since + '</small></td><td>' + b.w + '</td><td>' + b.h + '</td><td>' + money(b.in) + '</td><td>' + money(b.out) + '</td><td><div class="bar"><i class="' + (b.cover < 60 ? 's' : '') + '" style="width:' + b.cover + '%"></i></div><small>' + b.cover + '% of costs covered</small></td></tr>').join('') + '</table>';
+  const biz = latestPer('business_metrics');
+  let h = head('Businesses', 'How each SR&C business is doing and how close it is to covering its own costs.') + '<div class="notice">Sample figures from each business latest approved report.</div>';
+  h += '<table><tr><th>Business</th><th>Workers</th><th>Hours</th><th>Money in</th><th>Money out</th><th style="width:22%">Money in as % of money out</th></tr>' + biz.map((e) => { const c = e.costs ? Math.min(100, Math.round(e.rev / e.costs * 100)) : 100; return '<tr><td><b>' + e.project + '</b><br><small>Report of ' + e.date + '</small></td><td>' + e.emp + '</td><td>' + e.hours + '</td><td>' + money(e.rev) + '</td><td>' + money(e.costs) + '</td><td><div class="bar"><i class="' + (c < 60 ? 's' : '') + '" style="width:' + c + '%"></i></div><small>' + c + '%' + (c >= 100 ? ' (covers its costs)' : '') + '</small></td></tr>'; }).join('') + '</table>';
   return h;
 };
 PAGES.reports = () => {
@@ -433,7 +520,7 @@ PAGES.reports = () => {
 
 PAGES.projects = () => {
   let h = head('Projects', 'Every SRCA project, with its pillar and recent field reports.', can(2) ? '<button class="btn" data-act="newproject">New project</button>' : '') + ro();
-  const list = [['Gizo Primary Supplies','Education','Active'],['Auki Village Water Tank','Basic Human Needs','Active'],['Honiara Roof Repairs','Basic Human Needs','Active'],['Auki Youth Mentoring','Education','Active'],['Gizo Fish Drying','Job Creation','Business']];
+  const list = dtProjects.map((p) => [p.name, p.pillar, p.kind]);
   h += '<table><tr><th>Project</th><th>Pillar</th><th>Type</th><th>Entries</th></tr>' + list.map((p) => '<tr><td><b>' + p[0] + '</b></td><td>' + p[1] + '</td><td>' + p[2] + '</td><td>' + entries.filter((e) => e.project === p[0]).length + '</td></tr>').join('') + '</table>';
   return h;
 };
@@ -492,7 +579,7 @@ PAGES.users = () => head('Accounts', 'Who can sign in and what they can do.', ca
 PAGES.account = () => head('My account', 'Your own sign-in details.') + '<div class="card" style="max-width:760px"><label class="f">Name</label><input class="in" value="' + (role === 3 ? 'Megan De Graw' : role === 2 ? 'Maria Tan' : 'Board member') + '"><label class="f">Sign-in code app</label><p style="margin:0">On. <button class="link" data-act="codes">Get new recovery codes</button></p><div class="row" style="margin-top:14px"><button class="btn" data-act="savepw">Change password</button></div></div>';
 PAGES._audit = () => head('Audit log', 'Who changed, published, approved, withdrew or exported what, and when.') + '<table><tr><th>When</th><th>Who</th><th>What</th></tr>' + audit.map((a) => '<tr><td>' + a[0] + '</td><td>' + a[1] + '</td><td>' + a[2] + '</td></tr>').join('') + '</table>';
 PAGES._security = () => head('Security', 'Decoy addresses and failed sign-ins. Admins only.') + '<table><tr><th>When</th><th>What was probed</th><th>From</th></tr><tr><td>Today 03:12</td><td>/wp-login.php (decoy)</td><td>203.0.113.8</td></tr><tr><td>Yesterday</td><td>/backup.zip (decoy)</td><td>198.51.100.4</td></tr></table>';
-PAGES.data = () => head('Advanced: Data Tables', 'The raw database tables. This is a power tool for admins: use the normal pages above for everyday work, because they check your entries.') + '<div class="notice">Changes here skip the checks that the normal pages do. Every change is still logged.</div><table><tr><th>Table</th><th>Rows</th></tr>' + [['inquiries', 8], ['contacts', 7], ['field_entries', 5], ['projects', 5], ['university_problems', 4], ['pillars', 3], ['media', media.length], ['stories', stories.length]].map((t) => '<tr class="click" data-act="opentable"><td><b>' + t[0] + '</b></td><td>' + t[1] + '</td></tr>').join('') + '</table>';
+PAGES.data = () => head('Advanced: Data Tables', 'Every table in the database as a spreadsheet. Click a cell, then press Enter or double-click to change it. This is a power tool: the normal pages above check your entries, and this page does not.') + '<div class="notice">Changes here skip the safety checks of the normal pages, such as the consent rule. Every change is still written to the audit log.</div>' + (can(3) ? '' : ro()) + '<div id="dtroot">' + dtHtml() + '</div>';
 PAGES.search = (q) => {
   const k = q.toLowerCase();
   const hit = inquiries.filter((i) => (i.name + i.org + i.msg + i.type).toLowerCase().includes(k));
@@ -507,6 +594,135 @@ PAGES.audit = () => {
   const tb = (k, label) => '<button class="tab" role="tab" aria-selected="' + (cur === k) + '" data-tab="as|' + k + '">' + label + '</button>';
   return '<h1>Audit and Security</h1><div class="tabs" role="tablist" style="margin-top:14px">' + tb('audit', 'Audit log') + tb('security', 'Security') + '</div>' + inner;
 };
+
+// ---------- Advanced: Data Tables (Airtable-style grid) ----------
+const PL = ['Education', 'Basic Human Needs', 'Job Creation'];
+const TAGC = ['#D9F0E3', '#FFF1D1', '#E4F2EF', '#F9DDE0', '#E3E8FB', '#EFE3F7'];
+pillars.forEach((p, i) => { p.id = i + 1; });
+users.forEach((u, i) => { u.id = i + 1; if (u.active === undefined) u.active = true; });
+const dtProjects = [
+ {id:1,name:'Gizo Primary Supplies',pillar:'Education',kind:'Project',status:'Active'},
+ {id:2,name:'Auki Village Water Tank',pillar:'Basic Human Needs',kind:'Project',status:'Active'},
+ {id:3,name:'Honiara Roof Repairs',pillar:'Basic Human Needs',kind:'Project',status:'Active'},
+ {id:4,name:'Auki Youth Mentoring',pillar:'Education',kind:'Project',status:'Active'},
+ {id:5,name:'Gizo Fish Drying',pillar:'Job Creation',kind:'Business',status:'Active'},
+ {id:6,name:'Honiara Coconut Oil',pillar:'Job Creation',kind:'Business',status:'Active'},
+ {id:7,name:'Honiara Food Pantry',pillar:'Basic Human Needs',kind:'Project',status:'Active'}
+];
+const dtContacts = [
+ {id:1,name:'Dr. Ana Pomeroy',org:'BYU Marriott School',email:'ana@example.edu',country:'United States'},
+ {id:2,name:'Grace Whitaker',org:'',email:'grace@example.com',country:'United States'},
+ {id:3,name:'Daniel Cho',org:'Cho Family Foundation',email:'dcho@example.org',country:'United States'},
+ {id:4,name:'Priya Nair',org:'Coastline Supply Co.',email:'priya@example.com',country:'Australia'},
+ {id:5,name:'Tom Reyes',org:'',email:'tom@example.com',country:'United States'}
+];
+const C = (k, l, t, o, ro) => ({k, l, t, o, ro});
+const DT = {
+ inquiries: {label: 'inquiries', rows: () => inquiries, blank: () => ({name: '', org: '', type: 'Other', status: 'New', owner: '', age: 0, pillar: 'Education', msg: '', notes: []}), cols: [C('id', 'inquiry_id', 'id'), C('name', 'name', 'text'), C('org', 'organization', 'text'), C('type', 'type', 'select', ['Donor', 'Funder', 'University', 'Business', 'Volunteer', 'Other']), C('status', 'status', 'select', ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed']), C('owner', 'owner', 'select', ['', ...STAFF]), C('age', 'days_waiting', 'number'), C('pillar', 'pillar', 'select', PL), C('msg', 'message', 'long')]},
+ contacts: {label: 'contacts', rows: () => dtContacts, blank: () => ({name: '', org: '', email: '', country: 'United States'}), cols: [C('id', 'contact_id', 'id'), C('name', 'full_name', 'text'), C('org', 'organization', 'text'), C('email', 'email', 'text'), C('country', 'country', 'text')]},
+ field_entries: {label: 'field_entries', rows: () => entries, blank: () => E({date: 'Today', ts: 1202, staff: '', project: '', type: 'visit', note: '', photo: 'No photos', status: 'Pending'}), cols: [C('id', 'entry_id', 'id'), C('date', 'entry_date', 'text'), C('project', 'project', 'select', ['', ...PROJECTS]), {k: 'pillar', l: 'pillar (from project)', t: 'select', o: [], ro: true, get: (r) => r.pillar}, C('type', 'entry_type', 'select', Object.keys(TYPE_LABEL)), C('people', 'people_served', 'number'), C('emp', 'employees', 'number'), C('hours', 'hours_worked', 'number'), C('rev', 'monthly_revenue', 'number'), C('costs', 'monthly_costs', 'number'), C('students', 'students_enrolled', 'number'), C('tuition', 'tuition_paid', 'number'), C('cat', 'expense_category', 'select', ['', ...EXP_CATS]), C('amt', 'expense_amount_sbd', 'number'), C('note', 'note', 'long'), C('staff', 'recorded_by', 'text'), C('status', 'review_status', 'select', ['Pending', 'Approved', 'Returned'])]},
+ projects: {label: 'projects', rows: () => dtProjects, blank: () => ({name: '', pillar: 'Education', kind: 'Project', status: 'Active'}), cols: [C('id', 'project_id', 'id'), C('name', 'name', 'text'), C('pillar', 'pillar', 'select', PL), C('kind', 'kind', 'select', ['Project', 'Business']), C('status', 'status', 'select', ['Active', 'Paused', 'Finished'])]},
+ university_problems: {label: 'university_problems', rows: () => problems, blank: () => ({t: '', pillar: 'Education', st: 'Open', apps: 0}), cols: [C('id', 'problem_id', 'id'), C('t', 'title', 'text'), C('pillar', 'pillar', 'select', PL), C('st', 'status', 'select', ['Open', 'Team selected', 'Closed']), C('apps', 'applications', 'number')]},
+ media: {label: 'media', rows: () => media, blank: () => ({file: '', kind: 'Photo', bytes: 0, dims: '', added: 'Today', ts: 1202, by: 'You', desc: '', people: false, who: 'No people', src: 'Uploaded', on: false, keep: false, used: [], hue: '#177A70', consent: null}), cols: [C('id', 'media_id', 'id'), C('file', 'file_name', 'text'), C('kind', 'kind', 'select', ['Photo', 'Video']), C('bytes', 'size_kb', 'number'), C('added', 'added', 'text'), C('by', 'added_by', 'text'), C('people', 'shows_people', 'bool'), C('on', 'can_be_used', 'bool'), C('src', 'source', 'select', ['Uploaded', 'Sent by SR&C']), C('desc', 'description', 'long')]},
+ stories: {label: 'stories', rows: () => stories, blank: () => S({title: '', project: '', pillar: 'Education', teller: '', src: 'Written by staff', text: '', orig: '', consent: null, approved: false, withdrawn: false, media: []}), cols: [C('id', 'story_id', 'id'), C('title', 'title', 'text'), C('project', 'project', 'select', ['', ...PROJECTS]), C('pillar', 'pillar', 'select', PL), C('teller', 'told_by', 'text'), C('src', 'source', 'select', ['Field app', 'Written by staff']), C('text', 'story', 'long'), {k: 'status', l: 'status', t: 'select', o: [], ro: true, get: (r) => sstatus(r)}]},
+ staff_users: {label: 'staff_users', rows: () => users, blank: () => ({n: '', e: '', r: 'Viewer', mfa: 'Off', active: true}), cols: [C('id', 'staff_user_id', 'id'), C('n', 'full_name', 'text'), C('e', 'email', 'text'), C('r', 'role', 'select', ['Viewer', 'Editor', 'Admin']), C('active', 'is_active', 'bool'), C('mfa', 'sign_in_code', 'select', ['On', 'Off'], true), {k: 'pw', l: 'password_hash', t: 'text', ro: true, get: () => '••••••••••••'}, {k: 'totp', l: 'totp_secret_encrypted', t: 'text', ro: true, get: () => '••••••••••••'}]},
+ pillars: {label: 'pillars', rows: () => pillars, blank: () => ({n: '', served: 0}), cols: [C('id', 'pillar_id', 'id'), C('n', 'name', 'text'), C('served', 'people_served', 'number')]}
+};
+const TY = {id: '#', text: 'A', long: '¶', number: '9', select: '▾', bool: '☑'};
+const dts = () => (tab.dt = tab.dt || {t: 'inquiries', st: {}});
+const dst = () => { const d = dts(); return (d.st[d.t] = d.st[d.t] || {q: '', filter: null, sort: null, hidden: [], sel: [], cell: null, edit: false, pop: ''}); };
+const cval = (r, c) => (c.get ? c.get(r) : r[c.k]);
+const ctext = (r, c) => { const v = cval(r, c); return c.t === 'bool' ? (v ? 'yes' : 'no') : v === null || v === undefined ? '' : String(v); };
+const tagc = (v) => TAGC[[...String(v)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % TAGC.length];
+function dtRows() {
+  const T = DT[dts().t], st = dst();
+  let rows = T.rows().slice();
+  const vis = T.cols.filter((c) => !st.hidden.includes(c.k));
+  if (st.q) rows = rows.filter((r) => words(st.q, vis.map((c) => ctext(r, c)).join(' ')));
+  if (st.filter && st.filter.v) { const fc = T.cols.find((c) => c.k === st.filter.c); rows = rows.filter((r) => (fc ? ctext(r, fc) : T.cols.map((c) => ctext(r, c)).join(' ')).toLowerCase().includes(st.filter.v.toLowerCase())); }
+  if (st.sort) { const sc = T.cols.find((c) => c.k === st.sort.c); if (sc) rows.sort((a, b) => { const x = cval(a, sc), y = cval(b, sc); return (x > y ? 1 : x < y ? -1 : 0) * st.sort.d; }); }
+  return rows;
+}
+function dtCellHtml(r, c, editing) {
+  const v = cval(r, c);
+  if (editing) {
+    if (c.t === 'select') return '<select class="ed" id="dt-edit">' + c.o.map((o) => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+    if (c.t === 'long') return '<textarea class="ed" id="dt-edit">' + esc(v || '') + '</textarea>';
+    return '<input class="ed" id="dt-edit" type="' + (c.t === 'number' ? 'number' : 'text') + '" value="' + esc(v === null || v === undefined ? '' : v) + '">';
+  }
+  if (c.t === 'bool') return '<input type="checkbox" class="cb" data-dt="tog|' + r.id + '|' + c.k + '"' + (v ? ' checked' : '') + (can(3) ? '' : ' disabled') + '>';
+  if (c.t === 'select') return v ? '<span class="dtag" style="background:' + tagc(v) + '">' + esc(v) + '</span>' : '';
+  if (c.t === 'id') return '<span style="color:var(--slate)">' + v + '</span>';
+  return esc(v === null || v === undefined ? '' : v);
+}
+function dtHtml() {
+  const d = dts(), T = DT[d.t], st = dst(), cols = T.cols.filter((c) => !st.hidden.includes(c.k)), rows = dtRows(), total = T.rows().length;
+  let h = '<div class="dt-tabs" role="tablist">' + Object.keys(DT).map((k) => '<button class="dt-tab" role="tab" aria-selected="' + (k === d.t) + '" data-dt="tbl|' + k + '">' + DT[k].label + '<small>' + DT[k].rows().length + '</small></button>').join('') + '</div>';
+  h += '<div class="dt-bar"><span class="vw">Grid view</span>'
+    + '<button class="dt-btn' + (st.hidden.length ? ' on' : '') + '" data-dt="pop|fields">' + (st.hidden.length ? st.hidden.length + ' hidden fields' : 'Hide fields') + '</button>'
+    + '<button class="dt-btn' + (st.filter && st.filter.v ? ' on' : '') + '" data-dt="pop|filter">' + (st.filter && st.filter.v ? 'Filtered' : 'Filter') + '</button>'
+    + '<button class="dt-btn' + (st.sort ? ' on' : '') + '" data-dt="pop|sort">' + (st.sort ? 'Sorted by ' + (T.cols.find((c) => c.k === st.sort.c) || {l: ''}).l : 'Sort') + '</button>'
+    + '<input type="search" data-dtin="q" value="' + esc(st.q) + '" placeholder="Find in this table" aria-label="Find in this table">'
+    + (can(3) && st.sel.length ? '<button class="dt-btn" style="color:var(--err)" data-dt="delsel">Delete ' + st.sel.length + ' selected</button>' : '')
+    + '<span style="margin-left:auto"></span>' + (can(3) ? '<button class="btn sm" data-dt="add">+ Add record</button>' : '');
+  if (st.pop === 'fields') h += '<div class="dt-pop"><b>Show these fields</b>' + T.cols.map((c) => '<label><input type="checkbox" data-dt="hide|' + c.k + '"' + (st.hidden.includes(c.k) ? '' : ' checked') + '> ' + c.l + '</label>').join('') + '</div>';
+  if (st.pop === 'filter') h += '<div class="dt-pop"><b>Show records where</b><select data-dtin="ff"><option value="">any field</option>' + T.cols.map((c) => '<option value="' + c.k + '"' + (st.filter && st.filter.c === c.k ? ' selected' : '') + '>' + c.l + '</option>').join('') + '</select><span style="font-size:13px;color:var(--slate)">contains</span><input type="text" data-dtin="fv" value="' + esc(st.filter ? st.filter.v : '') + '" placeholder="Type a value, press Enter">' + '<button class="link" data-dt="clearf">Clear filter</button></div>';
+  if (st.pop === 'sort') h += '<div class="dt-pop"><b>Sort by</b><select data-dtin="sf"><option value="">no sorting</option>' + T.cols.map((c) => '<option value="' + c.k + '"' + (st.sort && st.sort.c === c.k ? ' selected' : '') + '>' + c.l + '</option>').join('') + '</select><select data-dtin="sd"><option value="1"' + (st.sort && st.sort.d === 1 ? ' selected' : '') + '>first to last (A to Z, 1 to 9)</option><option value="-1"' + (st.sort && st.sort.d === -1 ? ' selected' : '') + '>last to first (Z to A, 9 to 1)</option></select></div>';
+  h += '</div><div class="dt-wrap"><table class="dtg"><thead><tr><th style="width:78px;position:sticky;left:0;z-index:3;cursor:default"></th>' + cols.map((c) => '<th data-dt="sort|' + c.k + '"><span class="ty">' + TY[c.t] + '</span>' + c.l + (c.ro ? ' 🔒' : '') + (st.sort && st.sort.c === c.k ? (st.sort.d > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>';
+  h += rows.map((r, i) => '<tr class="dtr' + (st.sel.includes(String(r.id)) ? ' picked' : '') + '"><td class="dtn"><input type="checkbox" class="cb" aria-label="Select record ' + r.id + '" data-dt="rowsel|' + r.id + '"' + (st.sel.includes(String(r.id)) ? ' checked' : '') + (can(3) ? '' : ' disabled') + '> ' + (i + 1) + ' <button class="x" title="Expand record" data-dt="exp|' + r.id + '">⤢</button></td>' + cols.map((c) => { const on = st.cell && String(st.cell[0]) === String(r.id) && st.cell[1] === c.k; return '<td class="dtc' + (on ? ' sel' : '') + (c.ro || c.t === 'id' ? ' dro' : '') + '" data-dt="cell|' + r.id + '|' + c.k + '">' + dtCellHtml(r, c, on && st.edit) + '</td>'; }).join('') + '</tr>').join('') || '<tr><td colspan="' + (cols.length + 1) + '" class="empty">No records match.</td></tr>';
+  h += '</tbody></table></div><div class="dt-foot"><span>' + rows.length + (rows.length !== total ? ' of ' + total : '') + ' records · table <b>' + T.label + '</b></span>' + (can(3) ? '<button class="dt-add" data-dt="add">+ Add record</button>' : '<span>Read only</span>') + '</div>';
+  return h;
+}
+function dtRefresh() { const root = $('#dtroot'); if (!root) return; const sc = root.querySelector('.dt-wrap'), top = sc ? sc.scrollTop : 0, left = sc ? sc.scrollLeft : 0; root.innerHTML = dtHtml(); const w = root.querySelector('.dt-wrap'); if (w) { w.scrollTop = top; w.scrollLeft = left; } side(); const ed = $('#dt-edit'); if (ed) { ed.focus(); if (ed.select && ed.type !== 'number') ed.select(); } }
+const dtFind = (rid) => DT[dts().t].rows().find((r) => String(r.id) === String(rid));
+const dtLog = (what) => audit.unshift(['Just now', 'You', what]);
+function dtCommit() {
+  const st = dst(), T = DT[dts().t], ed = $('#dt-edit'); if (!st.edit || !ed || !st.cell) return;
+  const c = T.cols.find((x) => x.k === st.cell[1]), r = dtFind(st.cell[0]);
+  let v = ed.value; if (c.t === 'number') v = v === '' ? null : Number(v);
+  st.edit = false;
+  if (r && r[c.k] !== v) { r[c.k] = v; dtLog('Edited ' + T.label + ' #' + r.id + ' ' + c.l); toast('Saved and logged.'); }
+  dtRefresh();
+}
+function dtStart() {
+  const st = dst(), T = DT[dts().t]; if (!st.cell) return;
+  const c = T.cols.find((x) => x.k === st.cell[1]);
+  if (!can(3)) return toast('Read only: only admins can change records here.');
+  if (c.ro || c.t === 'id') return toast('This field is calculated or fixed, so it cannot be edited.');
+  if (c.t === 'bool') { const r = dtFind(st.cell[0]); r[c.k] = !r[c.k]; dtLog('Edited ' + T.label + ' #' + r.id + ' ' + c.l); toast('Saved and logged.'); return dtRefresh(); }
+  st.edit = true; dtRefresh();
+}
+function dtMove(dr, dc) {
+  const st = dst(), T = DT[dts().t], cols = T.cols.filter((c) => !st.hidden.includes(c.k)), rows = dtRows(); if (!st.cell || !rows.length) return;
+  let ri = rows.findIndex((r) => String(r.id) === String(st.cell[0])), ci = cols.findIndex((c) => c.k === st.cell[1]);
+  ri = Math.max(0, Math.min(rows.length - 1, ri + dr)); ci = Math.max(0, Math.min(cols.length - 1, ci + dc));
+  st.cell = [rows[ri].id, cols[ci].k]; dtRefresh();
+  const el = document.querySelector('td.dtc.sel'); if (el) el.scrollIntoView({block: 'nearest', inline: 'nearest'});
+}
+function dtExpand(rid) {
+  const T = DT[dts().t], r = dtFind(rid); if (!r) return; const dis = can(3) ? '' : ' disabled';
+  let h = '<h2 id="mt">' + T.label + ' #' + r.id + '</h2><p class="sub" style="margin:0 0 6px">Every field of this record.</p>';
+  h += T.cols.map((c) => { const v = cval(r, c), off = dis || (c.ro || c.t === 'id' ? ' disabled' : ''); const id = 'dx-' + c.k;
+    return '<label class="f" for="' + id + '">' + c.l + (c.ro ? ' 🔒' : '') + '</label>' + (c.t === 'select' ? '<select class="in" id="' + id + '"' + off + '>' + c.o.map((o) => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : c.t === 'long' ? '<textarea class="in" id="' + id + '"' + off + '>' + esc(v || '') + '</textarea>' : c.t === 'bool' ? '<select class="in" id="' + id + '"' + off + '><option value="no"' + (v ? '' : ' selected') + '>No</option><option value="yes"' + (v ? ' selected' : '') + '>Yes</option></select>' : '<input class="in" id="' + id + '" type="' + (c.t === 'number' ? 'number' : 'text') + '" value="' + esc(v === null || v === undefined ? '' : v) + '"' + off + '>'); }).join('');
+  h += '<div class="row" style="margin-top:16px;justify-content:space-between"><div class="row">' + (can(3) ? '<button class="btn" data-dt="save|' + r.id + '">Save record</button>' : '') + '<button class="btn alt" data-act="closemod">Close</button></div>' + (can(3) ? '<button class="btn warn" data-dt="del|' + r.id + '">Delete record</button>' : '') + '</div>';
+  $('#modbox').innerHTML = h; $('#mod').hidden = false;
+}
+function dtClick(el) {
+  const [a, x, y] = el.dataset.dt.split('|'), d = dts(), T = DT[d.t], st = dst();
+  if (a === 'tbl') { d.t = x; return dtRefresh(); }
+  if (a === 'cell') { if (!st.edit && !st.pop && st.cell && String(st.cell[0]) === x && st.cell[1] === y) return; if (st.edit) dtCommit(); st.pop = ''; st.cell = [x, y]; return dtRefresh(); }
+  if (a === 'tog') { if (!can(3)) return; const r = dtFind(x), c = T.cols.find((q) => q.k === y); r[y] = !r[y]; dtLog('Edited ' + T.label + ' #' + r.id + ' ' + c.l); toast('Saved and logged.'); st.cell = [x, y]; return dtRefresh(); }
+  if (a === 'rowsel') { st.sel = st.sel.includes(x) ? st.sel.filter((q) => q !== x) : [...st.sel, x]; return dtRefresh(); }
+  if (a === 'sort') { st.sort = !st.sort || st.sort.c !== x ? {c: x, d: 1} : st.sort.d === 1 ? {c: x, d: -1} : null; return dtRefresh(); }
+  if (a === 'pop') { st.pop = st.pop === x ? '' : x; return dtRefresh(); }
+  if (a === 'hide') { st.hidden = st.hidden.includes(x) ? st.hidden.filter((q) => q !== x) : [...st.hidden, x]; return dtRefresh(); }
+  if (a === 'clearf') { st.filter = null; st.pop = ''; return dtRefresh(); }
+  if (a === 'exp') return dtExpand(x);
+  if (a === 'add') { if (!can(3)) return; const rows = T.rows(), r = T.blank(); r.id = Math.max(0, ...rows.map((q) => q.id)) + 1; rows.push(r); dtLog('Added ' + T.label + ' #' + r.id); toast('Record added and logged. Fill in its cells.'); st.q = ''; st.filter = null; st.cell = [r.id, T.cols[1].k]; dtRefresh(); const w = document.querySelector('.dt-wrap'); if (w) w.scrollTop = w.scrollHeight; return; }
+  if (a === 'delsel') { if (confirm('Delete ' + st.sel.length + ' records from ' + T.label + '? The full record is kept in the audit log.')) { const rows = T.rows(); st.sel.forEach((id) => { const i = rows.findIndex((q) => String(q.id) === id); if (i >= 0) rows.splice(i, 1); }); dtLog('Deleted ' + st.sel.length + ' records from ' + T.label); st.sel = []; st.cell = null; toast('Deleted and logged.'); } return dtRefresh(); }
+  if (a === 'save') { const r = dtFind(x); T.cols.forEach((c) => { if (c.ro || c.t === 'id') return; const e = $('#dx-' + c.k); if (!e) return; r[c.k] = c.t === 'number' ? (e.value === '' ? null : Number(e.value)) : c.t === 'bool' ? e.value === 'yes' : e.value; }); dtLog('Edited ' + T.label + ' #' + r.id); $('#mod').hidden = true; toast('Saved and logged.'); return dtRefresh(); }
+  if (a === 'del') { if (confirm('Delete this record? The full record is kept in the audit log.')) { const rows = T.rows(); rows.splice(rows.indexOf(dtFind(x)), 1); dtLog('Deleted ' + T.label + ' #' + x); $('#mod').hidden = true; st.cell = null; toast('Deleted and logged.'); dtRefresh(); } return; }
+}
 
 // ---------- stories ----------
 const sqState = () => (tab.sq = tab.sq || {q: '', st: ''});
@@ -606,6 +822,9 @@ function render() {
 const go = (p) => { if (p === 'stories') { tab.md = 'stories'; p = 'media'; } if (p === 'security') { tab.as = 'security'; p = 'audit'; } if (p === 'today' && role === 2) p = 'pages'; page = p; render(); };
 
 document.addEventListener('click', (e) => {
+  const dtEl = e.target.closest('[data-dt]');
+  if (dtEl) { if (dtEl.tagName === 'INPUT' && dtEl.type === 'checkbox') { /* let the box tick, then refresh */ } return dtClick(dtEl); }
+  if (!e.target.closest('.dt-pop,.dt-bar') && page === 'data' && dst().pop) { dst().pop = ''; dtRefresh(); }
   const row = e.target.closest('tr[data-mid],tr[data-sid]');
   if (row && !e.target.closest('input,button')) return row.dataset.sid ? openStory(+row.dataset.sid) : openMedia(+row.dataset.mid);
   const t = e.target.closest('[data-go],[data-tab],[data-act],[data-sort]');
@@ -657,6 +876,16 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.id === 'dt-edit' && t.tagName === 'SELECT') return dtCommit();
+  if (t.dataset && t.dataset.dtin) {
+    const st = dst(), k = t.dataset.dtin;
+    if (k === 'q') st.q = t.value;
+    else if (k === 'ff') st.filter = {c: t.value, v: st.filter ? st.filter.v : ''};
+    else if (k === 'fv') st.filter = {c: st.filter ? st.filter.c : '', v: t.value};
+    else if (k === 'sf') st.sort = t.value ? {c: t.value, d: st.sort ? st.sort.d : 1} : null;
+    else if (k === 'sd') st.sort = st.sort ? {c: st.sort.c, d: +t.value} : null;
+    return dtRefresh();
+  }
   if (t.dataset && t.dataset.sf) { sqState()[t.dataset.sf] = t.value; return render(); }
   if (t.dataset && t.dataset.mf) { mqState()[t.dataset.mf] = t.value; return render(); }
   if (t.dataset && t.dataset.cq) { (tab.cq = tab.cq || {})[tab.cons || 'photos'] = t.value; return render(); }
@@ -668,6 +897,7 @@ document.addEventListener('change', (e) => {
   }
   if (t.dataset.f) { const f = tab.inqf = tab.inqf || {}; f[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; return render(); }
   if (t.dataset.ef) { tab.ef = t.value; return render(); }
+  if (t.dataset.et) { tab.et = t.value; return render(); }
   if (t.dataset.set) { const [k, id] = t.dataset.set.split('|'), i = inquiries.find((x) => x.id == id); i[k] = t.value; toast(k === 'owner' && t.value ? 'Assigned. ' + t.value + ' gets an email with a link.' : 'Saved.'); return render(); }
   if (t.dataset.score) { const [id, k] = t.dataset.score.split('|'); apps.find((x) => x.id == id).scores[k] = +t.value; return render(); }
 });
@@ -679,6 +909,23 @@ $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.v
 $('#mod').addEventListener('input', () => { const m = ctarget(modalId); if (m && $('#cf-meta')) $('#cf-meta').textContent = metaText(m, formValues()); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#mod').hidden = true; });
 document.addEventListener('keydown', (e) => { const el = document.activeElement; if (e.key === 'Enter' && el && el.dataset && (el.dataset.mid || el.dataset.sid)) { if (el.dataset.sid) openStory(+el.dataset.sid); else openMedia(+el.dataset.mid); } });
+document.addEventListener('dblclick', (e) => {
+  const td = e.target.closest('td[data-dt^="cell|"]');
+  if (td && page === 'data') { const p = td.dataset.dt.split('|'), st = dst(); if (st.edit) dtCommit(); st.cell = [p[1], p[2]]; dtStart(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (page !== 'data' || !$('#dtroot') || !$('#mod').hidden) return;
+  const st = dst();
+  if (st.edit) {
+    if (e.key === 'Enter' && !(e.target.tagName === 'TEXTAREA' && e.shiftKey)) { e.preventDefault(); dtCommit(); dtMove(1, 0); }
+    else if (e.key === 'Escape') { st.edit = false; dtRefresh(); }
+    else if (e.key === 'Tab') { e.preventDefault(); dtCommit(); dtMove(0, e.shiftKey ? -1 : 1); }
+    return;
+  }
+  if (!st.cell || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
+  const mv = {ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1]}[e.key];
+  if (mv) { e.preventDefault(); dtMove(mv[0], mv[1]); } else if (e.key === 'Enter') { e.preventDefault(); dtStart(); }
+});
 $('#gx').addEventListener('click', () => $('#guide').remove());
 render();
 </script>
